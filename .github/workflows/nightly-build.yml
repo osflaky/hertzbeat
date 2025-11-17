@@ -18,26 +18,22 @@
 name: Nightly CI
 
 on:
-  schedule:
-    # trigger at 00:00 everyday
-    - cron: '0 0 * * *'
-  push:
-    branches: [ action* ]
+- push
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     if: ${{ github.repository == 'apache/hertzbeat' }}
     steps:
     - uses: actions/checkout@v4
     - uses: ./script/ci/github-actions/setup-deps
-        
+
     - name: Build the Frontend
       run: |
         cd web-app
         yarn install
         yarn package
-        
+
     - name: Build the Backend
       run: |
         mvn clean install
@@ -52,7 +48,7 @@ jobs:
       with:
         username: ${{ secrets.DOCKERHUB_USER }}
         password: ${{ secrets.DOCKERHUB_TOKEN }}
-        
+
     - name: Build and Push Server
       uses: docker/build-push-action@v6
       with:
@@ -61,7 +57,7 @@ jobs:
         platforms: linux/amd64,linux/arm64
         push: true
         tags: apache/hertzbeat:nightly
-        
+
     - name: Build and Push Collector
       uses: docker/build-push-action@v6
       with:
@@ -70,3 +66,9 @@ jobs:
         platforms: linux/amd64,linux/arm64
         push: true
         tags: apache/hertzbeat-collector:nightly
+    strategy:
+      matrix:
+        os:
+        - ubuntu-latest
+        - macos-latest
+        - windows-latest
